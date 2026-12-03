@@ -40,22 +40,25 @@
   fade();
 })();
 
-/* Docking button: the first "Free Quick Assessment" button on the page glides
-   into the header as it scrolls under it, and glides back when you scroll up. */
+/* Docking button. Normal: a page button glides up into the header as it scrolls
+   under it, and back when you scroll up. Reverse (data-dock="reverse"): the button
+   starts in the header and glides down into its place near the bottom of the page. */
 (function () {
   var nav = document.querySelector('nav');
   var wrap = nav && nav.querySelector('.wrap');
   if (!wrap) return;
 
-  var src = Array.prototype.find.call(document.querySelectorAll('a.btn'), function (a) {
-    return /free quick assessment/i.test(a.textContent);
-  });
+  var src = document.querySelector('a.btn[data-dock]') ||
+    Array.prototype.find.call(document.querySelectorAll('a.btn'), function (a) {
+      return /free quick assessment/i.test(a.textContent);
+    });
   if (!src) return;
+  var reverse = src.getAttribute('data-dock') === 'reverse';
 
   var dock = document.createElement('a');
   dock.className = 'dock';
   dock.href = src.getAttribute('href');
-  dock.textContent = 'Free Quick Assessment';
+  dock.textContent = src.textContent.trim();
   dock.setAttribute('aria-hidden', 'true');
   dock.tabIndex = -1;
   wrap.insertBefore(dock, wrap.querySelector('.menu-btn'));
@@ -71,23 +74,42 @@
   }
 
   function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+  function clamp(x) { return Math.min(1, Math.max(0, x)); }
+
+  // progress through a scroll range that starts at scroll position s0 and lasts
+  // `distance` pixels; if the page ends first, finish exactly at the end of the page
+  function progress(s0, distance) {
+    var maxS = document.documentElement.scrollHeight - window.innerHeight;
+    var y = window.scrollY;
+    if (s0 + distance > maxS) {
+      if (maxS <= s0) return reverse ? 1 : 0;
+      return clamp((y - s0) / (maxS - s0));
+    }
+    return clamp((y - s0) / distance);
+  }
 
   function update() {
     ticking = false;
     if (!home) measure();
     var navBottom = nav.getBoundingClientRect().bottom;
     var r = src.getBoundingClientRect();
-    var start = navBottom + 12;          // begins as the button reaches the header
-    var distance = r.height + 90;        // finishes about 140px of scrolling later
-    var p = Math.min(1, Math.max(0, (start - r.top) / distance));
-    // near the bottom of a page there may not be enough scroll left to finish the
-    // move, so stretch it to finish exactly at the end of the page instead
-    var s0 = r.top + window.scrollY - start;
-    var maxS = document.documentElement.scrollHeight - window.innerHeight;
-    if (s0 + distance > maxS && maxS > s0) p = Math.min(1, Math.max(0, (window.scrollY - s0) / (maxS - s0)));
-    if (reduce) p = p > 0 ? 1 : 0;
+    var docTop = r.top + window.scrollY;
+    var k; // 1 = sitting on the page, 0 = docked in the header
 
-    if (p <= 0) {
+    if (!reverse) {
+      // starts as the button reaches the header, finishes ~140px of scrolling later
+      var p = progress(docTop - (navBottom + 12), r.height + 90);
+      if (reduce) p = p > 0 ? 1 : 0;
+      k = 1 - ease(p);
+    } else {
+      // starts as the button's spot scrolls into view at the bottom of the screen,
+      // and lands there ~200px of scrolling later (or at the end of the page)
+      var q = progress(docTop - window.innerHeight, r.height + 150);
+      if (reduce) q = q > 0 ? 1 : 0;
+      k = ease(q);
+    }
+
+    if (k >= 1) {
       dock.classList.remove('on');
       dock.style.transform = '';
       src.style.visibility = '';
@@ -98,13 +120,12 @@
 
     src.style.visibility = 'hidden';
     dock.classList.add('on');
-    var k = 1 - ease(p);                 // 1 = sitting on the page, 0 = docked
     var s = r.height / home.height;
     var dx = (r.left + r.width / 2) - (home.left + home.width / 2);
     var dy = (r.top + r.height / 2) - (home.top + home.height / 2);
     dock.style.transform = 'translate(' + (dx * k).toFixed(1) + 'px,' + (dy * k).toFixed(1) + 'px) scale(' + (1 + (s - 1) * k).toFixed(3) + ')';
 
-    var docked = p >= 1;
+    var docked = k <= 0;
     dock.setAttribute('aria-hidden', docked ? 'false' : 'true');
     dock.tabIndex = docked ? 0 : -1;
   }
