@@ -1,3 +1,33 @@
+/* Header wave fade: begins when the bottom of the page title lines up with the
+   bottom of the header, and reaches zero when the bottom of the waves does. */
+(function () {
+  var nav = document.querySelector('nav');
+  var h1 = document.querySelector('.hero h1');
+  var waves = document.querySelector('.hero .waves');
+  if (!nav || !h1 || !waves) return;
+
+  function textBottom() {
+    // bottom of the last line of the title text itself
+    var range = document.createRange();
+    range.selectNodeContents(h1);
+    var rects = range.getClientRects();
+    return rects.length ? rects[rects.length - 1].bottom : h1.getBoundingClientRect().bottom;
+  }
+
+  function fade() {
+    var navBottom = nav.getBoundingClientRect().bottom;
+    var passed = navBottom - textBottom();                         // > 0 once the title is under the header
+    var left = waves.getBoundingClientRect().bottom - navBottom;   // waves still below the header
+    var f = passed <= 0 ? 0 : (left <= 0 ? 1 : passed / (passed + left));
+    waves.style.opacity = (1 - f).toFixed(3);
+  }
+
+  window.addEventListener('scroll', fade, { passive: true });
+  window.addEventListener('resize', fade);
+  window.addEventListener('load', fade);
+  fade();
+})();
+
 /* Docking button: the first "Free Quick Assessment" button on the page glides
    into the header as it scrolls under it, and glides back when you scroll up. */
 (function () {
@@ -18,7 +48,6 @@
   dock.tabIndex = -1;
   wrap.insertBefore(dock, wrap.querySelector('.menu-btn'));
 
-  var waves = document.querySelector('.hero .waves');
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var home = null; // the docked button's resting position in the header
 
@@ -40,15 +69,6 @@
     var distance = r.height + 90;        // finishes about 140px of scrolling later
     var p = Math.min(1, Math.max(0, (start - r.top) / distance));
     if (reduce) p = p > 0 ? 1 : 0;
-
-    // Fade the header waves: starts when the button starts moving, reaches zero
-    // when the bottom edge of the waves lines up with the bottom of the header.
-    if (waves) {
-      var moved = start - r.top;
-      var left = waves.getBoundingClientRect().bottom - navBottom;
-      var f = moved <= 0 ? 0 : (left <= 0 ? 1 : moved / (moved + left));
-      waves.style.opacity = (1 - f).toFixed(3);
-    }
 
     if (p <= 0) {
       dock.classList.remove('on');
