@@ -86,6 +86,8 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:7
 .cta-band.wavy .waves{top:-1px;bottom:auto;transform:scaleY(-1)}
 .cta-band.wavy .wrap{position:relative;z-index:1}
 @media(max-width:600px){.cta-band.wavy{padding-top:112px}}
+.alt + .cta-band.wavy .waves use:last-child{fill:#fffdf8}
+.alt:has(+ .cta-band.wavy){border-bottom:0}
 
 /* Sections */
 section{padding:88px 0}
