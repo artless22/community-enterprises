@@ -81,6 +81,11 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:7
 @keyframes wave-drift{0%{transform:translate3d(-90px,0,0)}100%{transform:translate3d(85px,0,0)}}
 @media(max-width:600px){.waves{height:64px}}
 @media(prefers-reduced-motion:reduce){.waves use{animation:none}}
+/* Wavy call-to-action band: same ocean waves as the page headers, rolling along its top edge */
+.cta-band.wavy{position:relative;overflow:hidden;background:linear-gradient(180deg,#1a6497 0%,#0f4470 55%,#0b3150 100%);padding:160px 0 84px}
+.cta-band.wavy .waves{top:-1px;bottom:auto;transform:scaleY(-1)}
+.cta-band.wavy .wrap{position:relative;z-index:1}
+@media(max-width:600px){.cta-band.wavy{padding-top:112px}}
 
 /* Sections */
 section{padding:88px 0}
