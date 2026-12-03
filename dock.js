@@ -18,6 +18,7 @@
   dock.tabIndex = -1;
   wrap.insertBefore(dock, wrap.querySelector('.menu-btn'));
 
+  var waves = document.querySelector('.hero .waves');
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var home = null; // the docked button's resting position in the header
 
@@ -39,6 +40,15 @@
     var distance = r.height + 90;        // finishes about 140px of scrolling later
     var p = Math.min(1, Math.max(0, (start - r.top) / distance));
     if (reduce) p = p > 0 ? 1 : 0;
+
+    // Fade the header waves: starts when the button starts moving, reaches zero
+    // when the bottom edge of the waves lines up with the bottom of the header.
+    if (waves) {
+      var moved = start - r.top;
+      var left = waves.getBoundingClientRect().bottom - navBottom;
+      var f = moved <= 0 ? 0 : (left <= 0 ? 1 : moved / (moved + left));
+      waves.style.opacity = (1 - f).toFixed(3);
+    }
 
     if (p <= 0) {
       dock.classList.remove('on');
