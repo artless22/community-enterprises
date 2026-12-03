@@ -1,10 +1,17 @@
 /* Header wave fade: begins when the bottom of the page title lines up with the
-   bottom of the header, and reaches zero when the bottom of the waves does. */
+   bottom of the header, and finishes when the bottom of the waves does. */
 (function () {
   var nav = document.querySelector('nav');
   var h1 = document.querySelector('.hero h1');
   var waves = document.querySelector('.hero .waves');
   if (!nav || !h1 || !waves) return;
+  var layers = waves.querySelectorAll('use');
+  if (layers.length < 2) return;
+  // wrap the front wave so it can be flattened without disturbing its rolling motion
+  var front = layers[layers.length - 1];
+  var calm = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  front.parentNode.insertBefore(calm, front);
+  calm.appendChild(front);
 
   function textBottom() {
     // bottom of the last line of the title text itself
@@ -19,7 +26,12 @@
     var passed = navBottom - textBottom();                         // > 0 once the title is under the header
     var left = waves.getBoundingClientRect().bottom - navBottom;   // waves still below the header
     var f = passed <= 0 ? 0 : (left <= 0 ? 1 : passed / (passed + left));
-    waves.style.opacity = (1 - f).toFixed(3);
+    // the three light-blue swells fade out...
+    for (var i = 0; i < layers.length - 1; i++) layers[i].style.opacity = (1 - f).toFixed(3);
+    // ...while the front wave calms: its swells shrink toward a flat line that lands
+    // on the bottom edge of the waves exactly as that edge meets the header
+    var k = 1 - f, base = 42 + 10 * f;
+    calm.setAttribute('transform', 'translate(0,' + (base - 42 * k).toFixed(3) + ') scale(1,' + k.toFixed(4) + ')');
   }
 
   window.addEventListener('scroll', fade, { passive: true });
